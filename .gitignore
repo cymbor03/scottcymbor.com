@@ -1,0 +1,5 @@
+# Working files that stay on this Mac and are not part of the published site.
+# source/ holds original artwork and, later, raw clips: never publish those.
+source/
+.claude/
+.DS_Store

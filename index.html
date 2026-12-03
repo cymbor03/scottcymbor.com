@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scott Cymbor</title>
+<meta name="theme-color" content="#debf9d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='10' width='30' height='12' fill='%23184f93' transform='rotate(-8 16 16)'/%3E%3C/svg%3E">
+
+<style>
+  :root {
+    --paper: #e5c49f;        /* lands on the kraft photo's average (#debf9d) once the grain is over it */
+    --ink: #1d1a16;
+    --tape-blue: #184f93;    /* sampled from the tape */
+
+    --grain-opacity: .07;    /* how strong the grain is */
+    --grain-loop: .5s;       /* 10 positions per loop, so .5s = 20 frames a second */
+
+    /* Grain tile width. grain.png is 384 px and is always drawn one texel per
+       device pixel, so it stays crisp on 1x, 2x and 3x screens. */
+    --p: 384px;
+    --u: calc(var(--p) / 64);
+
+    color-scheme: light;
+  }
+  @media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 1.5dppx) { :root { --p: 192px; } }
+  @media (-webkit-min-device-pixel-ratio: 2.5), (min-resolution: 2.5dppx) { :root { --p: 128px; } }
+
+  * { box-sizing: border-box; margin: 0; }
+
+  html { background: var(--paper); }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;   /* the name sits dead centre, links hug the bottom */
+    justify-items: center;
+    color: var(--ink);
+    font: 700 15px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  /* ---------- the name ---------- */
+
+  h1 {
+    grid-row: 2;
+    width: min(86vw, clamp(680px, 44vw, 840px));   /* 840 is as big as the artwork stays sharp on retina */
+    transform: rotate(-2deg);
+    filter: drop-shadow(0 1px 1px rgba(46, 28, 10, .3));
+  }
+  h1 img { display: block; width: 100%; height: auto; }
+
+  /* ---------- links ---------- */
+
+  nav {
+    grid-row: 3;
+    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 18px;
+    padding: 0 10px max(18px, env(safe-area-inset-bottom));
+  }
+  nav a {
+    display: inline-block;
+    padding: 15px 10px;               /* 45 px tall tap target */
+    color: inherit;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    text-indent: .1em;                /* balances the tracking so each word is truly centred */
+    /* The Helvetica Neue built into Apple devices stops at Bold in regular width.
+       This hairline outline fattens it to about a Heavy. Raise toward .05em for
+       about a Black. */
+    -webkit-text-stroke: .028em currentColor;
+  }
+  @media (max-width: 600px) {         /* four links don't fit one row on a phone: make a tidy 2 x 2 */
+    nav { display: grid; grid-template-columns: auto auto; justify-items: center; }
+  }
+  nav a:hover { color: var(--tape-blue); }
+  nav a:focus-visible { outline: 2px solid var(--tape-blue); outline-offset: -5px; }
+
+  /* ---------- animated grain ----------
+     One noise tile on a layer a little bigger than the screen. Twenty times a
+     second it jumps to a new offset, which reads as fresh grain every frame.
+     Only `transform` changes, so the browser never repaints anything. */
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--p) * -1);
+    background: url(assets/grain.png) 0 0 / var(--p) var(--p);
+    opacity: var(--grain-opacity);
+    animation: grain var(--grain-loop) steps(1) infinite;
+    will-change: transform;
+  }
+  @keyframes grain {
+    0%  { transform: translate(0, 0); }
+    10% { transform: translate(calc(var(--u) * -23), calc(var(--u) *  41)); }
+    20% { transform: translate(calc(var(--u) *  37), calc(var(--u) * -12)); }
+    30% { transform: translate(calc(var(--u) * -51), calc(var(--u) * -29)); }
+    40% { transform: translate(calc(var(--u) *  14), calc(var(--u) *  55)); }
+    50% { transform: translate(calc(var(--u) *  58), calc(var(--u) *  23)); }
+    60% { transform: translate(calc(var(--u) *  -9), calc(var(--u) * -60)); }
+    70% { transform: translate(calc(var(--u) * -38), calc(var(--u) *   7)); }
+    80% { transform: translate(calc(var(--u) *  27), calc(var(--u) * -44)); }
+    90% { transform: translate(calc(var(--u) *  45), calc(var(--u) *  49)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grain::before { animation: none; }
+  }
+</style>
+</head>
+
+<body>
+  <h1>
+    <img src="assets/tape-1688.webp"
+         srcset="assets/tape-844.webp 844w, assets/tape-1688.webp 1688w"
+         sizes="(max-width: 790px) 86vw, 840px"
+         width="1688" height="197"
+         alt="Scott Cymbor">
+  </h1>
+
+  <nav>
+    <a href="https://www.youtube.com/@scottcymbor">YouTube</a>
+    <a href="https://www.instagram.com/scottcymbor/">Instagram</a>
+    <a href="https://getawayhats.com">Getaway Hats</a>
+    <a href="mailto:scottcymbor@gmail.com">Contact</a>
+  </nav>
+
+  <div class="grain" aria-hidden="true"></div>
+</body>
+</html>
