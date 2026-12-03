@@ -1,14 +1,12 @@
-# Working files that stay on this Mac and are not part of the published site.
-# source/ holds original artwork and, later, raw clips: never publish those.
-source/
-.claude/
+# Only the files listed here are the website. Everything else in this folder
+# stays on this Mac: original clips and photos, working files, review pages.
+# That covers any folder added later, whatever it is called.
+/*
+!/.gitignore
+!/.nojekyll
+!/CNAME
+!/index.html
+!/assets/
+!/tools/
+
 .DS_Store
-
-# Scott's original clips and photos (about 450 MB). The page only ever uses
-# small web copies made from them, which go in assets/.
-/Clips to make gifs/
-/Photos/
-/More Photos/
-
-# Every clip and photo alternate, for looking through on this Mac only.
-/_review/
