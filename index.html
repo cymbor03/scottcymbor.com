@@ -37,6 +37,12 @@
     --p: 384px;
     --u: calc(var(--p) / 64);
 
+    /* How long the clips take to drift all the way round. Bigger = slower.
+       58s is 40% slower on screen than the reference site, which goes round in
+       40s (about 64 px a second on a laptop; this is about 39). */
+    --loop: 58s;
+    --tu: min(1vw, 15px);    /* the clips are sized in these, so they stop growing on very wide screens */
+
     color-scheme: light;
   }
   @media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 1.5dppx) { :root { --p: 192px; } }
@@ -59,7 +65,9 @@
   /* ---------- the name ---------- */
 
   h1 {
-    grid-row: 2;
+    grid-area: 2 / 1;                               /* row 2. The column is spelled out so it can share it with the clips */
+    position: relative;
+    z-index: 2;                                     /* above the clips */
     width: min(86vw, clamp(680px, 44vw, 840px));   /* 840 is as big as the artwork stays sharp on retina */
     transform: rotate(-2deg);
     filter: drop-shadow(0 1px 1px rgba(46, 28, 10, .3));
@@ -69,8 +77,12 @@
   /* ---------- links ---------- */
 
   nav {
-    grid-row: 3;
+    grid-area: 3 / 1;
     align-self: end;
+    justify-self: stretch;            /* a full-width strip of paper: the clips come out from under it */
+    position: relative;
+    z-index: 2;
+    background: var(--paper);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -91,10 +103,65 @@
     -webkit-text-stroke: .028em currentColor;
   }
   @media (max-width: 600px) {         /* four links don't fit one row on a phone: make a tidy 2 x 2 */
-    nav { display: grid; grid-template-columns: auto auto; justify-items: center; }
+    nav { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; }
+  }
+  nav::before {                       /* soft edge where the clips come out from under the strip */
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 44px;
+    background: linear-gradient(to top, var(--paper), rgba(229, 196, 159, 0));
+    pointer-events: none;
   }
   nav a:hover { color: var(--tape-blue); }
   nav a:focus-visible { outline: 2px solid var(--tape-blue); outline-offset: -5px; }
+
+  /* ---------- the drifting clips ----------
+     One tall sheet of looping clips slides slowly up the page behind the name
+     and comes round again. The sheet is in the page twice, one copy under the
+     other, so the join never shows. Only `transform` changes.
+     tools/make_collage.py writes the clips and where each one sits. */
+
+  .collage {
+    grid-area: 1 / 1 / -1 / -1;
+    justify-self: stretch;
+    position: relative;
+    z-index: 0;
+    overflow: hidden;
+    contain: layout paint;
+  }
+  .track {
+    position: absolute;               /* taken out of the page's flow, so its height never stretches the page */
+    top: 0;
+    left: 50%;
+    width: calc(100 * var(--tu));
+    margin-left: calc(-50 * var(--tu));
+    animation: drift var(--loop) linear infinite;
+  }
+  .sheet { position: relative; height: calc(var(--h) * var(--tu)); }
+  .t {                                /* --x, --y: its top left corner on the sheet. --w: its width */
+    position: absolute;
+    left: calc(var(--x) * var(--tu));
+    top: calc(var(--y) * var(--tu));
+    width: calc(var(--w) * var(--tu));
+    height: auto;
+  }
+  @media (max-width: 700px) {         /* phones get their own, taller arrangement */
+    .sheet { height: calc(var(--mh) * 1vw); }
+    .t {
+      left: calc(var(--mx) * 1vw);
+      top: calc(var(--my) * 1vw);
+      width: calc(var(--mw) * 1vw);
+    }
+  }
+  @keyframes drift { to { transform: translateY(-50%); } }   /* -50% is exactly one sheet */
+  @media (prefers-reduced-motion: reduce) {
+    .track { animation: none; }           /* nothing drifts and the clips show one frame each... */
+    .collage { overflow-y: auto; }        /* ...so the clips can be scrolled through by hand instead */
+    .sheet + .sheet { display: none; }
+  }
 
   /* ---------- animated grain ----------
      One noise tile on a layer a little bigger than the screen. Twenty times a
@@ -150,6 +217,54 @@
     <a href="https://getawayhats.com">Getaway Hats</a>
     <a href="mailto:scottcymbor@gmail.com">Contact</a>
   </nav>
+
+  <!-- The looping clips. They come after the links so a screen reader meets the links first. -->
+  <div class="collage">
+    <!-- tiles:start (written by tools/make_collage.py: change the list there, not here) -->
+    <div class="track">
+      <div class="sheet" style="--h:156;--mh:618">
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cliff.jpg"><img class="t" style="--x:6;--y:5;--w:27;--mx:5;--my:3;--mw:66" src="assets/tiles/cliff.webp" width="480" height="270" alt="Scott in a bucket hat on a cliff above a turquoise bay" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/oculus.jpg"><img class="t" style="--x:44;--y:8.5;--w:12.5;--mx:56;--my:155;--mw:36" src="assets/tiles/oculus.webp" width="288" height="162" alt="Filming up through a round opening in a stone dome" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/tom-sachs.jpg"><img class="t" style="--x:79;--y:3;--w:12.38;--mx:8;--my:149;--mw:31.5" src="assets/tiles/tom-sachs.webp" width="234" height="416" alt="A marker drawing on blue tape stuck to a white sneaker, then the tape peeled off" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cheers.jpg"><img class="t" style="--x:5.5;--y:30;--w:22;--mx:39;--my:45;--mw:56" src="assets/tiles/cheers.webp" width="416" height="234" alt="Scott and Loren clinking glasses at a table beside the sea" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/jump-together.jpg"><img class="t" style="--x:58;--y:35;--w:27;--mx:29;--my:106;--mw:66" src="assets/tiles/jump-together.webp" width="480" height="270" alt="Scott and Loren jumping off a stone pier into the sea" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/sailboat.jpg"><img class="t" style="--x:35;--y:40;--w:12.5;--mx:56;--my:272;--mw:36" src="assets/tiles/sailboat.webp" width="288" height="162" alt="A sailboat seen through a ferry window" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/car-swoosh.jpg"><img class="t" style="--x:16;--y:54;--w:22;--mx:30;--my:226;--mw:56" src="assets/tiles/car-swoosh.webp" width="416" height="234" alt="Scott and Loren in a car, then a mountain road in Tenerife" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/stairs.jpg"><img class="t" style="--x:74;--y:58;--w:17;--mx:6;--my:266;--mw:46" src="assets/tiles/stairs.webp" width="352" height="198" alt="Scott walking down wooden stairs on a cliff" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/pizza-talk.jpg"><img class="t" style="--x:47;--y:60;--w:12.5;--mx:54;--my:190;--mw:36" src="assets/tiles/pizza-talk.webp" width="288" height="162" alt="Scott talking to the camera in a kitchen" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/waterslide.jpg"><img class="t" style="--x:62;--y:74;--w:22;--mx:39;--my:300;--mw:56" src="assets/tiles/waterslide.webp" width="416" height="234" alt="Scott laughing on a water slide" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/volcano.jpg"><img class="t" style="--x:6;--y:76;--w:17;--mx:8;--my:340;--mw:46" src="assets/tiles/volcano.webp" width="352" height="198" alt="Scott walking across a lava field" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/abama.jpg"><img class="t" style="--x:33;--y:82;--w:17;--mx:48;--my:372;--mw:46" src="assets/tiles/abama.webp" width="352" height="198" alt="Scott walking through pink terracotta buildings and palms" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/wave.jpg"><img class="t" style="--x:8;--y:100;--w:17;--mx:6;--my:406;--mw:46" src="assets/tiles/wave.webp" width="352" height="198" alt="Waves washing over a golden beach, seen from above past tall cactus" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/snorkel.jpg"><img class="t" style="--x:70;--y:97;--w:17;--mx:47;--my:440;--mw:46" src="assets/tiles/snorkel.webp" width="352" height="198" alt="Scott waving underwater in a snorkel mask" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/pizza-steel.jpg"><img class="t" style="--x:42;--y:104;--w:12.5;--mx:10;--my:474;--mw:36" src="assets/tiles/pizza-steel.webp" width="288" height="162" alt="Scott holding up a pizza steel" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/balkans-car.jpg"><img class="t" style="--x:56;--y:118;--w:22;--mx:36;--my:502;--mw:56" src="assets/tiles/balkans-car.webp" width="416" height="234" alt="A white car on a mountain road" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/philly-drive.jpg"><img class="t" style="--x:22;--y:124;--w:22;--mx:7;--my:542;--mw:56" src="assets/tiles/philly-drive.webp" width="416" height="234" alt="Driving toward the Philadelphia skyline at sunset" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cruise.jpg"><img class="t" style="--x:76;--y:138;--w:17;--mx:46;--my:582;--mw:46" src="assets/tiles/cruise.webp" width="352" height="198" alt="Scott talking to the camera beside a cruise ship" decoding="async"></picture>
+      </div>
+      <div class="sheet" style="--h:156;--mh:618" aria-hidden="true">
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cliff.jpg"><img class="t" style="--x:6;--y:5;--w:27;--mx:5;--my:3;--mw:66" src="assets/tiles/cliff.webp" width="480" height="270" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/oculus.jpg"><img class="t" style="--x:44;--y:8.5;--w:12.5;--mx:56;--my:155;--mw:36" src="assets/tiles/oculus.webp" width="288" height="162" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/tom-sachs.jpg"><img class="t" style="--x:79;--y:3;--w:12.38;--mx:8;--my:149;--mw:31.5" src="assets/tiles/tom-sachs.webp" width="234" height="416" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cheers.jpg"><img class="t" style="--x:5.5;--y:30;--w:22;--mx:39;--my:45;--mw:56" src="assets/tiles/cheers.webp" width="416" height="234" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/jump-together.jpg"><img class="t" style="--x:58;--y:35;--w:27;--mx:29;--my:106;--mw:66" src="assets/tiles/jump-together.webp" width="480" height="270" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/sailboat.jpg"><img class="t" style="--x:35;--y:40;--w:12.5;--mx:56;--my:272;--mw:36" src="assets/tiles/sailboat.webp" width="288" height="162" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/car-swoosh.jpg"><img class="t" style="--x:16;--y:54;--w:22;--mx:30;--my:226;--mw:56" src="assets/tiles/car-swoosh.webp" width="416" height="234" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/stairs.jpg"><img class="t" style="--x:74;--y:58;--w:17;--mx:6;--my:266;--mw:46" src="assets/tiles/stairs.webp" width="352" height="198" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/pizza-talk.jpg"><img class="t" style="--x:47;--y:60;--w:12.5;--mx:54;--my:190;--mw:36" src="assets/tiles/pizza-talk.webp" width="288" height="162" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/waterslide.jpg"><img class="t" style="--x:62;--y:74;--w:22;--mx:39;--my:300;--mw:56" src="assets/tiles/waterslide.webp" width="416" height="234" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/volcano.jpg"><img class="t" style="--x:6;--y:76;--w:17;--mx:8;--my:340;--mw:46" src="assets/tiles/volcano.webp" width="352" height="198" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/abama.jpg"><img class="t" style="--x:33;--y:82;--w:17;--mx:48;--my:372;--mw:46" src="assets/tiles/abama.webp" width="352" height="198" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/wave.jpg"><img class="t" style="--x:8;--y:100;--w:17;--mx:6;--my:406;--mw:46" src="assets/tiles/wave.webp" width="352" height="198" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/snorkel.jpg"><img class="t" style="--x:70;--y:97;--w:17;--mx:47;--my:440;--mw:46" src="assets/tiles/snorkel.webp" width="352" height="198" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/pizza-steel.jpg"><img class="t" style="--x:42;--y:104;--w:12.5;--mx:10;--my:474;--mw:36" src="assets/tiles/pizza-steel.webp" width="288" height="162" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/balkans-car.jpg"><img class="t" style="--x:56;--y:118;--w:22;--mx:36;--my:502;--mw:56" src="assets/tiles/balkans-car.webp" width="416" height="234" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/philly-drive.jpg"><img class="t" style="--x:22;--y:124;--w:22;--mx:7;--my:542;--mw:56" src="assets/tiles/philly-drive.webp" width="416" height="234" alt="" decoding="async"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/tiles/cruise.jpg"><img class="t" style="--x:76;--y:138;--w:17;--mx:46;--my:582;--mw:46" src="assets/tiles/cruise.webp" width="352" height="198" alt="" decoding="async"></picture>
+      </div>
+    </div>
+    <!-- tiles:end -->
+  </div>
 
   <div class="grain" aria-hidden="true"></div>
 </body>

@@ -3,3 +3,12 @@
 source/
 .claude/
 .DS_Store
+
+# Scott's original clips and photos (about 450 MB). The page only ever uses
+# small web copies made from them, which go in assets/.
+/Clips to make gifs/
+/Photos/
+/More Photos/
+
+# Every clip and photo alternate, for looking through on this Mac only.
+/_review/
