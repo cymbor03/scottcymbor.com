@@ -37,6 +37,7 @@
     --p: 384px;
     --u: calc(var(--p) / 64);
 
+    --title-at: 33%;         /* how far down the page the middle of the name and its line sits: 33% is a third of the way down */
     --tu: min(1vw, 15px);    /* the clips are sized in these, so they stop growing on very wide screens */
 
     color-scheme: light;
@@ -52,7 +53,8 @@
     min-height: 100vh;
     min-height: 100dvh;
     display: grid;
-    grid-template-rows: 1fr auto 1fr;   /* the name sits dead centre, links hug the bottom */
+    position: relative;
+    grid-template-rows: 1fr auto;       /* the clips fill the page, the links hug the bottom */
     justify-items: center;
     color: var(--ink);
     font: 700 15px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -60,20 +62,57 @@
 
   /* ---------- the name ---------- */
 
-  h1 {
-    grid-area: 2 / 1;                               /* row 2. The column is spelled out so it can share it with the clips */
-    position: relative;
+  .title {                                          /* the name and the line under it, as one block */
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--title-at);
+    transform: translateY(-50%);                    /* --title-at marks the middle of the block */
     z-index: 2;                                     /* above the clips */
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+  h1 {
     width: min(86vw, clamp(680px, 44vw, 840px));   /* 840 is as big as the artwork stays sharp on retina */
     transform: rotate(-2deg);
     filter: drop-shadow(0 1px 1px rgba(46, 28, 10, .3));
   }
   h1 img { display: block; width: 100%; height: auto; }
 
+  /* ---------- the line under the name ----------
+     On its own strip of masking tape, so it stays readable while clips pass
+     behind it. The words are ordinary text: change them in the page below. */
+
+  .line {
+    max-width: min(86vw, 620px);
+    margin-top: 14px;
+    transform: rotate(1.2deg);
+    filter: drop-shadow(0 1px 1px rgba(46, 28, 10, .3));
+  }
+  .line span {
+    display: block;
+    padding: 9px 18px 8px;
+    background: #f4ead8;              /* masking tape */
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: .08em;
+    text-indent: .08em;
+    text-transform: uppercase;
+    text-align: center;
+    text-wrap: balance;               /* when it wraps, the lines come out about the same length */
+    /* slightly uneven ends, like tape torn by hand */
+    clip-path: polygon(2px 0, calc(100% - 3px) 0, 100% 22%, calc(100% - 2px) 45%, 100% 70%, calc(100% - 3px) 100%,
+                       3px 100%, 0 76%, 2px 50%, 0 28%);
+  }
+  @media (max-width: 600px) {
+    .line span { padding: 8px 14px 7px; font-size: 13px; }
+  }
+
   /* ---------- links ---------- */
 
   nav {
-    grid-area: 3 / 1;
+    grid-area: 2 / 1;
     align-self: end;
     justify-self: stretch;            /* a full-width strip of paper: the clips come out from under it */
     position: relative;
@@ -86,6 +125,7 @@
     padding: 0 10px max(18px, env(safe-area-inset-bottom));
   }
   nav a {
+    position: relative;               /* the marker loop is placed against it */
     display: inline-block;
     padding: 15px 10px;               /* 45 px tall tap target */
     color: inherit;
@@ -98,8 +138,14 @@
        about a Black. */
     -webkit-text-stroke: .028em currentColor;
   }
-  @media (max-width: 600px) {         /* four links don't fit one row on a phone: make a tidy 2 x 2 */
-    nav { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; }
+  @media (max-width: 730px) {         /* too narrow for five in a row: closed up, and held to three then two */
+    nav {
+      column-gap: 0;
+      padding-left: max(6px, calc(50% - 185px));
+      padding-right: max(6px, calc(50% - 185px));
+      font-size: min(15px, 4vw);      /* eases down on phones narrower than an iPhone, so three still fit */
+    }
+    nav a { padding-left: 7px; padding-right: 7px; }
   }
   nav::before {                       /* soft edge where the clips come out from under the strip */
     content: "";
@@ -111,8 +157,47 @@
     background: linear-gradient(to top, var(--paper), rgba(229, 196, 159, 0));
     pointer-events: none;
   }
-  nav a:hover { color: var(--tape-blue); }
-  nav a:focus-visible { outline: 2px solid var(--tape-blue); outline-offset: -5px; }
+  nav a:hover,
+  nav a:focus-visible { color: var(--tape-blue); outline: none; }   /* the marker loop shows where the keyboard is */
+
+  /* The black marker loop that draws itself round a link when it is pointed at,
+     or reached with the Tab key. One continuous stroke in the order a hand
+     would make it: anticlockwise from the upper right, overshooting the start. */
+  .ring {
+    position: absolute;
+    left: -4px;
+    top: 7px;
+    width: calc(100% + 8px);
+    height: calc(100% - 12px);
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--ink);               /* black marker */
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ring path {
+    stroke-dasharray: 1;              /* the path is marked as 1 long, so 1 is all of it */
+    stroke-dashoffset: 1;             /* none of it drawn yet */
+    opacity: 0;
+    transition: opacity .2s, stroke-dashoffset 0s .2s;   /* on leaving: fade out, then rewind */
+  }
+  nav a:hover .ring path,
+  nav a:focus-visible .ring path {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition: stroke-dashoffset .45s cubic-bezier(.3, .55, .3, 1), opacity 0s;
+  }
+  /* no two loops quite alike */
+  nav a:nth-child(1) .ring { transform: rotate(-1.5deg); }
+  nav a:nth-child(2) .ring { transform: scaleX(-1) rotate(-1deg); }
+  nav a:nth-child(3) .ring { transform: scaleY(-1) rotate(1.5deg); }
+  nav a:nth-child(4) .ring { transform: rotate(1deg); }
+  nav a:nth-child(5) .ring { transform: scaleX(-1) rotate(2deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .ring path, nav a:hover .ring path, nav a:focus-visible .ring path { transition: none; }
+  }
 
   /* ---------- the drifting clips ----------
      One tall sheet of looping clips slides slowly up the page behind the name
@@ -200,6 +285,7 @@
 </head>
 
 <body>
+  <header class="title">
   <h1>
     <img src="assets/tape-1688.webp"
          srcset="assets/tape-844.webp 844w, assets/tape-1688.webp 1688w"
@@ -208,11 +294,15 @@
          alt="Scott Cymbor">
   </h1>
 
+  <p class="line"><span>Filming the good life</span></p>
+  </header>
+
   <nav>
-    <a href="https://www.youtube.com/@scottcymbor">YouTube</a>
-    <a href="https://www.instagram.com/scottcymbor/">Instagram</a>
-    <a href="https://getawayhats.com">Getaway Hats</a>
-    <a href="mailto:scottcymbor@gmail.com">Contact</a>
+    <a href="https://www.youtube.com/@scottcymbor">YouTube<svg class="ring" viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M92 3.6C70 1.2 38 1.6 19 4.8 6 7.2 1.8 13.4 5.5 19.6 10.5 27.6 40 30.6 68 30.2 96 29.8 124.5 26.4 127.4 17.2 129.6 9.6 112 3.4 84 .9 73 .2 63 1.2 52 4.6"/></svg></a>
+    <a href="https://www.instagram.com/scottcymbor/">Instagram<svg class="ring" viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M92 3.6C70 1.2 38 1.6 19 4.8 6 7.2 1.8 13.4 5.5 19.6 10.5 27.6 40 30.6 68 30.2 96 29.8 124.5 26.4 127.4 17.2 129.6 9.6 112 3.4 84 .9 73 .2 63 1.2 52 4.6"/></svg></a>
+    <a href="https://substack.com/@scottcymbor">Newsletter<svg class="ring" viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M92 3.6C70 1.2 38 1.6 19 4.8 6 7.2 1.8 13.4 5.5 19.6 10.5 27.6 40 30.6 68 30.2 96 29.8 124.5 26.4 127.4 17.2 129.6 9.6 112 3.4 84 .9 73 .2 63 1.2 52 4.6"/></svg></a>
+    <a href="https://getawayhats.com">Getaway Hats<svg class="ring" viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M92 3.6C70 1.2 38 1.6 19 4.8 6 7.2 1.8 13.4 5.5 19.6 10.5 27.6 40 30.6 68 30.2 96 29.8 124.5 26.4 127.4 17.2 129.6 9.6 112 3.4 84 .9 73 .2 63 1.2 52 4.6"/></svg></a>
+    <a href="mailto:scottcymbor@gmail.com">Contact<svg class="ring" viewBox="0 0 130 32" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M92 3.6C70 1.2 38 1.6 19 4.8 6 7.2 1.8 13.4 5.5 19.6 10.5 27.6 40 30.6 68 30.2 96 29.8 124.5 26.4 127.4 17.2 129.6 9.6 112 3.4 84 .9 73 .2 63 1.2 52 4.6"/></svg></a>
   </nav>
 
   <!-- The looping clips. They come after the links so a screen reader meets the links first. -->
