@@ -123,8 +123,10 @@
     justify-content: center;
     column-gap: 18px;
     padding: 0 10px max(18px, env(safe-area-inset-bottom));
+    pointer-events: none;             /* a scroll that starts on the bare strip goes to the clips under it */
   }
   nav a {
+    pointer-events: auto;
     position: relative;               /* the marker loop is placed against it */
     display: inline-block;
     padding: 15px 10px;               /* 45 px tall tap target */
@@ -238,12 +240,39 @@
       width: calc(var(--mw) * 1vw);
     }
   }
-  @keyframes drift { to { transform: translateY(-50%); } }   /* -50% is exactly one sheet */
+  @keyframes drift { to { transform: translateY(var(--step, -50%)); } }   /* -50% of two sheets is exactly one sheet */
   @media (prefers-reduced-motion: reduce) {
     .track { animation: none; }           /* nothing drifts and the clips show one frame each... */
     .collage { overflow-y: auto; }        /* ...so the clips can be scrolled through by hand instead */
     .sheet + .sheet { display: none; }
   }
+
+  /* ---------- scrolling the clips by hand ----------
+     Scroll, or drag a finger, and the clips move with it. Let go and they
+     carry on drifting, in whichever direction they were last sent.
+     The script at the foot of the page switches this on by adding `live`.
+     The clips then sit in a very tall, invisible scroll area, so the browser's
+     own scrolling moves them (with its own momentum) and the drift carries on
+     on top. The script makes three more copies of the sheet and keeps the five
+     under the window. Without the script the page behaves as it always did. */
+
+  .collage { outline: none; }
+  .collage.live {
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    overflow-anchor: none;            /* or the browser "corrects" the scroll each time the sheets are moved along */
+    scrollbar-width: none;
+  }
+  .collage.live::-webkit-scrollbar { display: none; }
+  .collage.live::after {              /* room to scroll either way: a marker a million px down. Out of the flow, */
+    content: "";                      /* so it gives the clips room without making the page itself any taller */
+    position: absolute;
+    top: 999999px;
+    left: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .collage.live .track { --step: -20%; }                                     /* -20% of five sheets is one sheet */
 
   /* ---------- animated grain ----------
      One noise tile on a layer a little bigger than the screen. Twenty times a
@@ -294,7 +323,7 @@
          alt="Scott Cymbor">
   </h1>
 
-  <p class="line"><span>Filming the good life</span></p>
+  <p class="line"><span>Filming antics and adventure</span></p>
   </header>
 
   <nav>
@@ -362,5 +391,72 @@
   </div>
 
   <div class="grain" aria-hidden="true"></div>
+
+  <!-- Scrolling the clips by hand: see "scrolling the clips by hand" in the styles.
+       The browser does the scrolling. This only keeps enough copies of the sheet
+       under the window, and turns the drift round when the scroll changes direction. -->
+  <script>
+  (function () {
+    var c = document.querySelector('.collage'), t = c && c.querySelector('.track');
+    var Matrix = window.DOMMatrix || window.WebKitCSSMatrix;
+    if (!t || !window.matchMedia || !Matrix) return;
+    var still = matchMedia('(prefers-reduced-motion: reduce)');
+    var H = 0;        // one sheet's height in px (0 while this is switched off)
+    var off = 0;      // how far the sheets have been slid to hide a change of direction
+    var at = null;    // which whole sheet the scroll has reached
+    var dir = 1;      // 1: drifting up the page, -1: drifting down
+    var mark = 0;     // the furthest the scroll has gone in that direction
+
+    function place() {                  // keep five sheets under the window: they only ever move by whole sheets, which can't be seen
+      var k = Math.floor((c.scrollTop - off) / H);
+      if (k !== at) { at = k; t.style.top = (k - 1) * H + off + 'px'; }
+    }
+    function drift() {                  // px the drift has moved the sheets so far
+      return new Matrix(getComputedStyle(t).transform).m42;
+    }
+    function turn() {                   // drift the other way, starting from exactly where the clips are now
+      var was = drift();
+      dir = -dir;
+      t.style.animationDirection = dir < 0 ? 'reverse' : '';
+      off = (off + was - drift()) % H;
+      at = null;
+    }
+    function scrolled() {
+      if (!H) return;
+      var s = c.scrollTop;
+      if ((s - mark) * dir > 0) mark = s;
+      else if ((mark - s) * dir > 40) { mark = s; turn(); }    // 40 px the other way counts as a change of mind
+      place();
+    }
+    function size() {                   // measure a sheet; start in the middle of the scroll room, or stay on the same clips
+      var h = t.firstElementChild.getBoundingClientRect().height;
+      if (!h || h === H) return;
+      c.scrollTop = H ? (c.scrollTop - off) / H * h : Math.floor(5e5 / h) * h;
+      H = h; off = 0; at = null; mark = c.scrollTop;
+      place();
+    }
+    function start() {
+      if (H || still.matches) return;
+      while (t.children.length < 5) t.appendChild(t.lastElementChild.cloneNode(true));
+      c.classList.add('live');
+      c.tabIndex = -1;                  // scrollable, without becoming one more stop for the Tab key
+      size();
+    }
+    function stop() {                   // back to the page as written
+      H = off = 0; at = null; dir = 1;
+      c.classList.remove('live');
+      c.removeAttribute('tabindex');
+      while (t.children.length > 2) t.removeChild(t.lastElementChild);
+      t.style.top = t.style.animationDirection = '';
+      c.scrollTop = 0;
+    }
+    function change() { if (still.matches) stop(); else start(); }
+
+    c.addEventListener('scroll', scrolled, { passive: true });
+    window.addEventListener('resize', function () { if (H) size(); });
+    if (still.addEventListener) still.addEventListener('change', change); else still.addListener(change);
+    start();
+  })();
+  </script>
 </body>
 </html>
